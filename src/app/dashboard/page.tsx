@@ -35,7 +35,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Classifications" value={stats?.total.toLocaleString()} />
-        <Tile label="Hot dog rate" value={stats ? percent(stats.hotdogs, stats.total) : undefined} />
+        <Tile label="Hotdog rate" value={stats ? percent(stats.hotdogs, stats.total) : undefined} />
         <Tile
           label="Accuracy"
           value={stats ? percent(stats.correct, stats.reviewed) : undefined}
@@ -86,7 +86,7 @@ export default function DashboardPage() {
               <TableRow>
                 <TableHead>Model</TableHead>
                 <TableHead className="text-right">Classifications</TableHead>
-                <TableHead className="text-right">Hot dog rate</TableHead>
+                <TableHead className="text-right">Hotdog rate</TableHead>
                 <TableHead className="text-right">Accuracy</TableHead>
                 <TableHead className="text-right">Avg time</TableHead>
               </TableRow>

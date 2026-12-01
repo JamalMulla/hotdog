@@ -53,7 +53,7 @@ function SignIn() {
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <div className="w-full max-w-sm rounded-xl border bg-background p-8 text-center shadow-sm">
         <Logo className="mx-auto size-10" />
-        <h1 className="mt-4 text-lg font-semibold tracking-tight">Hot Dog or Not</h1>
+        <h1 className="mt-4 text-lg font-semibold tracking-tight">Hotdog or Not</h1>
         <p className="mt-1 text-sm text-muted-foreground">Sign in to your team&apos;s workspace.</p>
         <Button onClick={signIn} disabled={pending} variant="outline" size="lg" className="mt-6 w-full">
           {pending ? <Loader2 className="animate-spin" /> : <GoogleIcon />}

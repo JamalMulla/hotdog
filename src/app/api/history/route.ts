@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   const before = params.get("before");
   const supabase = db();
 
-  let query = supabase.from("classifications").select().order("created_at", { ascending: false }).limit(PAGE_SIZE);
+  const limit = Math.min(Number(params.get("limit")) || PAGE_SIZE, PAGE_SIZE);
+  let query = supabase.from("classifications").select().order("created_at", { ascending: false }).limit(limit);
   if (before) query = query.lt("created_at", before);
   if (params.has("mine")) query = query.eq("user_id", user.id);
   const { data: rows, error } = await query;
@@ -39,5 +40,5 @@ export async function GET(request: Request) {
     feedback: r.feedback,
   }));
 
-  return Response.json({ items, nextCursor: rows.length === PAGE_SIZE ? rows.at(-1)!.created_at : null });
+  return Response.json({ items, nextCursor: rows.length === limit ? rows.at(-1)!.created_at : null });
 }

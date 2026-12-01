@@ -15,8 +15,8 @@ const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Hot Dog or Not",
-  description: "Enterprise-grade hot dog classification",
+  title: "Hotdog or Not",
+  description: "Enterprise-grade hotdog classification",
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,6 @@
-# Hot Dog or Not — Enterprise
+# Hotdog or Not — Enterprise
 
-Upload a photo, find out if it's a hot dog. Built for teams.
+Upload a photo, find out if it's a hotdog. Built for teams.
 
 **Live:** https://hotdog-sepia-delta.vercel.app
 
@@ -8,12 +8,12 @@ Upload a photo, find out if it's a hot dog. Built for teams.
 
 - **Classify** one image or a batch. On a phone you can take a photo directly.
 - **History** is a shared audit log of every classification: who ran it, which model, how confident it was, and whether a person marked it right or wrong. It exports to CSV.
-- **Dashboard** shows usage, hot dog rate, accuracy from that feedback, and response times per model.
+- **Dashboard** shows usage, hotdog rate, accuracy from that feedback, and response times per model.
 - **Settings** let you pick the model and require zero data retention.
 
 ## Decisions
 
-- **What counts as a hot dog.** A sausage in a bun, including cartoons and drawings. Corn dogs don't count. The prompt is one line in `src/config/prompts.ts`, and the model decides the rest.
+- **What counts as a hotdog.** A sausage in a bun, including cartoons and drawings. Corn dogs don't count. The prompt is one line in `src/config/prompts.ts`, and the model decides the rest.
 - **Haiku is the default model.** I ran 25 labelled images through Claude Haiku 5.5 and GPT-6 Luna. Both got 24 right, and with zero data retention on, Haiku was about three times faster.
 - **Model details come from OpenRouter.** `src/config/models.ts` only lists the models we offer. Names, prices and ZDR availability are fetched live and cached for an hour, so a retired model drops out instead of breaking.
 - **Zero data retention is on by default.** It's the setting an enterprise would expect. Models without a ZDR provider are greyed out and rejected by the API while it's on.

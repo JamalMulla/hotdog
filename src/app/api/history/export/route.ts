@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       r.user_name,
       r.user_email,
       r.file_name,
-      r.hotdog ? "Hot Dog" : "Not Hot Dog",
+      r.hotdog ? "Hotdog" : "Not Hotdog",
       r.confidence,
       r.model,
       r.zdr ? "Yes" : "No",

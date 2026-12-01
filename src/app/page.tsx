@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Camera, ImageUp } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ResultRow } from "@/components/result-row";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/components/settings";
 import { resizeImage } from "@/lib/resize";
 import { apiFetch } from "@/lib/firebase";
+import type { Classification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Result = { id: string; hotdog: boolean; confidence: number; model: string; latencyMs: number };
@@ -17,6 +19,13 @@ export default function ClassifyPage() {
   const { settings } = useSettings();
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [recent, setRecent] = useState<Classification[]>([]);
+
+  useEffect(() => {
+    apiFetch("/api/history?mine=1&limit=10")
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((page) => setRecent(page.items));
+  }, []);
 
   const patch = (id: string, change: Partial<Item>) =>
     setItems((all) => all.map((item) => (item.id === id ? { ...item, ...change } : item)));
@@ -57,7 +66,7 @@ export default function ClassifyPage() {
 
   return (
     <>
-      <PageHeader title="Classify" description="Upload one or more images to find out whether they contain a hot dog." />
+      <PageHeader title="Classify" description="Upload one or more images to find out whether they contain a hotdog." />
 
       {/* Android only offers the camera for a capture input, and capture inputs take a single photo. */}
       <Button asChild size="lg" className="mb-3 w-full md:hidden">
@@ -98,14 +107,43 @@ export default function ClassifyPage() {
         />
       </label>
 
-      {items.length > 0 && (
-        <ul className="mt-6 divide-y rounded-lg border">
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} />
-          ))}
-        </ul>
+      {(items.length > 0 || recent.length > 0) && (
+        <section className="mt-8">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-xs font-medium text-muted-foreground">Your recent classifications</h2>
+            <Link href="/history" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+              View all
+            </Link>
+          </div>
+          <ul className="divide-y rounded-lg border">
+            {items.map((item) => (
+              <ItemRow key={item.id} item={item} />
+            ))}
+            {recent
+              .filter((r) => !items.some((item) => item.result?.id === r.id))
+              .map((r) => (
+                <RecentRow key={r.id} item={r} />
+              ))}
+          </ul>
+        </section>
       )}
     </>
+  );
+}
+
+function RecentRow({ item }: { item: Classification }) {
+  const { findModel } = useSettings();
+  return (
+    <ResultRow
+      imageUrl={item.imageUrl}
+      hotdog={item.hotdog}
+      details={[
+        new Date(item.createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+        `${Math.round(item.confidence * 100)}% confidence`,
+        findModel(item.model)?.name ?? item.model,
+      ].join(" · ")}
+      feedback={{ id: item.id, initial: item.feedback }}
+    />
   );
 }
 

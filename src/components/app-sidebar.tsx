@@ -41,7 +41,7 @@ export function AppSidebar() {
               <Link href="/" onClick={() => setOpenMobile(false)}>
                 <Logo className="size-8! shrink-0" />
                 <div className="leading-tight">
-                  <div className="text-sm font-semibold">Hot Dog or Not</div>
+                  <div className="text-sm font-semibold">Hotdog or Not</div>
                   <div className="text-xs text-muted-foreground">Enterprise</div>
                 </div>
               </Link>

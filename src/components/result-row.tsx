@@ -18,7 +18,7 @@ export function ResultRow({ imageUrl, hotdog, error, details, feedback }: Props)
       <div className="min-w-0 flex-1">
         {hotdog !== undefined ? (
           <div className={cn("text-xl font-semibold sm:text-2xl", hotdog && "text-emerald-600 dark:text-emerald-400")}>
-            {hotdog ? "Hot Dog" : "Not Hot Dog"}
+            {hotdog ? "Hotdog" : "Not Hotdog"}
           </div>
         ) : error ? (
           <div className="text-sm font-medium text-destructive">{error}</div>
