@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "react-medium-image-zoom/dist/styles.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -127,4 +128,8 @@
   html {
     @apply font-sans;
   }
+}
+/* Zoomed images fade the page out to the theme's background rather than always white. */
+[data-rmiz-modal-overlay="visible"] {
+  background-color: var(--background);
 }

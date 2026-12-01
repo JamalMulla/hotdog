@@ -17,7 +17,7 @@ type Result = { id: string; hotdog: boolean; confidence: number; model: string; 
 type Item = { id: string; name: string; preview: string; result?: Result; error?: string };
 
 export default function ClassifyPage() {
-  const { settings } = useSettings();
+  const { settings, findModel } = useSettings();
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
   const [recent, setRecent] = useState<Classification[]>([]);
@@ -37,8 +37,6 @@ export default function ClassifyPage() {
     try {
       const form = new FormData();
       form.set("image", await resizeImage(file));
-      form.set("model", settings.model);
-      form.set("zdr", String(settings.zdr));
       const res = await apiFetch("/api/classify", { method: "POST", body: form });
       // Rate limiting happens in Vercel's firewall, which doesn't reply with JSON.
       if (res.status === 429) throw new Error("Too many requests. Wait a minute and try again.");
@@ -67,7 +65,10 @@ export default function ClassifyPage() {
 
   return (
     <>
-      <PageHeader title="Classify" description="Upload one or more images to find out whether they contain a hotdog." />
+      <PageHeader
+        title="Classify"
+        description={`Upload one or more images to find out whether they contain a hotdog. Using ${findModel(settings.model)?.name ?? settings.model}${settings.zdr ? " with zero data retention" : ""}.`}
+      />
 
       {/* Android only offers the camera for a capture input, and capture inputs take a single photo. */}
       <Button asChild size="lg" className="mb-3 w-full md:hidden">

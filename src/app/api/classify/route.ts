@@ -2,6 +2,7 @@ import { getCatalog } from "@/lib/catalog";
 import { classify } from "@/lib/classify";
 import { IMAGES_BUCKET, db } from "@/lib/db";
 import { currentUser, unauthorized } from "@/lib/auth";
+import { getTeamSettings } from "@/lib/team";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 // Vercel rejects request bodies over 4.5 MB; the browser resizes before upload so this is rarely hit.
@@ -13,8 +14,8 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const image = form.get("image");
-  const model = String(form.get("model"));
-  const zdr = form.get("zdr") === "true";
+  // Admins pick the model for the whole team.
+  const { model, zdr } = await getTeamSettings();
 
   if (!(image instanceof File) || !IMAGE_TYPES.includes(image.type)) {
     return Response.json({ error: "Upload a JPEG, PNG, WebP or GIF image." }, { status: 400 });
@@ -24,10 +25,10 @@ export async function POST(request: Request) {
   }
   const info = (await getCatalog()).find((m) => m.id === model);
   if (!info) {
-    return Response.json({ error: `Unknown model ${model}.` }, { status: 400 });
+    return Response.json({ error: `The team's model (${model}) is no longer available. Ask an admin to pick another.` }, { status: 503 });
   }
   if (zdr && !info.zdr) {
-    return Response.json({ error: `${info.name} has no zero-data-retention provider.` }, { status: 400 });
+    return Response.json({ error: `${info.name} has no zero-data-retention provider. Ask an admin to pick another.` }, { status: 503 });
   }
 
   const started = Date.now();

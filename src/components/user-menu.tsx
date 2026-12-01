@@ -2,7 +2,7 @@
 
 import { signOut } from "firebase/auth";
 import { LogOut } from "lucide-react";
-import { useUser } from "@/components/auth";
+import { useSession } from "@/components/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { auth } from "@/lib/firebase";
 
 export function UserMenu() {
-  const user = useUser();
+  const { user } = useSession();
   const name = user.displayName ?? user.email ?? "Signed in";
   const initials = name
     .split(/\s+/)

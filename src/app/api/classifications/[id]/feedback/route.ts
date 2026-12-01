@@ -13,7 +13,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/classificat
     return Response.json({ error: "correct must be true, false or null." }, { status: 400 });
   }
 
-  const { data, error } = await db()
+  let query = db()
     .from("classifications")
     .update({
       feedback: correct,
@@ -21,8 +21,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/classificat
       feedback_by_name: correct === null ? null : user.name,
       feedback_at: correct === null ? null : new Date().toISOString(),
     })
-    .eq("id", id)
-    .select("id");
+    .eq("id", id);
+  // Members can only review their own classifications.
+  if (user.role !== "admin") query = query.eq("user_id", user.id);
+  const { data, error } = await query.select("id");
   if (error) {
     console.error("saving feedback failed", error);
     return Response.json({ error: "Couldn't save feedback." }, { status: 500 });

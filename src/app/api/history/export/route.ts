@@ -8,7 +8,7 @@ const BATCH = 1000;
 export async function GET(request: Request) {
   const user = await currentUser(request);
   if (!user) return unauthorized();
-  const mine = new URL(request.url).searchParams.has("mine");
+  const mine = new URL(request.url).searchParams.has("mine") || user.role !== "admin";
 
   const rows = [];
   for (let from = 0; ; from += BATCH) {

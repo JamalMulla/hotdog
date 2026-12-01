@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useSession } from "@/components/auth";
 import { PageHeader } from "@/components/page-header";
 import { useSettings } from "@/components/settings";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -19,21 +20,27 @@ const seconds = (ms: number) => (ms ? `${(ms / 1000).toFixed(1)}s` : "—");
 
 export default function DashboardPage() {
   const { findModel } = useSettings();
+  const { role } = useSession();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the old role's numbers while reloading
+    setStats(null);
     apiFetch("/api/stats")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then(setStats)
       .catch(() => setError(true));
-  }, []);
+  }, [role]);
 
   if (error) return <p className="text-sm text-destructive">Couldn&apos;t load the dashboard.</p>;
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Usage and accuracy across your team." />
+      <PageHeader
+        title="Dashboard"
+        description={role === "admin" ? "Usage and accuracy across your team." : "Your usage and accuracy."}
+      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile label="Classifications" value={stats?.total.toLocaleString()} />
@@ -126,39 +133,41 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-medium">By user</h2>
-        <div className="rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead className="text-right">Classifications</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {stats?.byUser.map((u) => (
-                <TableRow key={u.userId}>
-                  <TableCell>
-                    <div className="font-medium">{u.name}</div>
-                    <div className="text-xs text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{u.total}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCost(u.costUsd)}</TableCell>
-                </TableRow>
-              ))}
-              {stats?.byUser.length === 0 && (
+      {role === "admin" && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-medium">By user</h2>
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                    No classifications yet.
-                  </TableCell>
+                  <TableHead>User</TableHead>
+                  <TableHead className="text-right">Classifications</TableHead>
+                  <TableHead className="text-right">Cost</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </section>
+              </TableHeader>
+              <TableBody>
+                {stats?.byUser.map((u) => (
+                  <TableRow key={u.userId}>
+                    <TableCell>
+                      <div className="font-medium">{u.name}</div>
+                      <div className="text-xs text-muted-foreground">{u.email}</div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{u.total}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCost(u.costUsd)}</TableCell>
+                  </TableRow>
+                ))}
+                {stats?.byUser.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                      No classifications yet.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </section>
+      )}
     </>
   );
 }

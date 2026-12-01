@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, LayoutDashboard, ScanSearch, Settings, ShieldCheck } from "lucide-react";
+import { History, LayoutDashboard, ScanSearch, Settings, ShieldCheck, Users } from "lucide-react";
+import { useSession } from "@/components/auth";
 import { Logo } from "@/components/logo";
 import { UserMenu } from "@/components/user-menu";
 import { useSettings } from "@/components/settings";
@@ -25,12 +26,14 @@ const NAV = [
   { href: "/history", label: "History", icon: History },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/members", label: "Members", icon: Users, adminOnly: true },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { settings, findModel } = useSettings();
   const { setOpenMobile } = useSidebar();
+  const { role } = useSession();
 
   return (
     <Sidebar collapsible="icon">
@@ -53,7 +56,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV.map(({ href, label, icon: Icon }) => (
+              {NAV.filter((item) => !item.adminOnly || role === "admin").map(({ href, label, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
                   <SidebarMenuButton asChild isActive={pathname === href} tooltip={label}>
                     <Link href={href} onClick={() => setOpenMobile(false)}>

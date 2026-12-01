@@ -5,6 +5,7 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { ResultRow } from "@/components/result-row";
+import { useSession } from "@/components/auth";
 import { useSettings } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -23,6 +24,8 @@ function dayLabel(date: Date) {
 
 export default function HistoryPage() {
   const { findModel } = useSettings();
+  const { role } = useSession();
+  const isAdmin = role === "admin";
   const [items, setItems] = useState<Classification[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +55,7 @@ export default function HistoryPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
     load(null);
-  }, [load]);
+  }, [load, role]); // switching role changes what the API returns
 
   const [exporting, setExporting] = useState(false);
   const exportCsv = async () => {
@@ -78,7 +81,7 @@ export default function HistoryPage() {
     <>
       <PageHeader
         title="History"
-        description="Every classification across your team, newest first."
+        description={isAdmin ? "Every classification across your team, newest first." : "Your classifications, newest first."}
         action={
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting || items.length === 0}>
             {exporting ? <Loader2 className="animate-spin" /> : <Download />}
@@ -87,12 +90,14 @@ export default function HistoryPage() {
         }
       />
 
-      <Tabs value={mine ? "mine" : "everyone"} onValueChange={(value) => setMine(value === "mine")} className="mb-4">
-        <TabsList>
-          <TabsTrigger value="everyone">Everyone</TabsTrigger>
-          <TabsTrigger value="mine">Only mine</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {isAdmin && (
+        <Tabs value={mine ? "mine" : "everyone"} onValueChange={(value) => setMine(value === "mine")} className="mb-4">
+          <TabsList>
+            <TabsTrigger value="everyone">Everyone</TabsTrigger>
+            <TabsTrigger value="mine">Only mine</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
 
       {[...groups].map(([day, dayItems]) => (
         <section key={day} className="mb-6">
@@ -131,7 +136,7 @@ export default function HistoryPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
-          {mine ? "You haven't classified anything yet." : "No classifications yet."}
+          {mine || !isAdmin ? "You haven't classified anything yet." : "No classifications yet."}
         </div>
       ) : cursor ? (
         <div className="flex justify-center">

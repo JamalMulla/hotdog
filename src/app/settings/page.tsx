@@ -1,6 +1,7 @@
 "use client";
 
-import { ShieldCheck, ShieldOff } from "lucide-react";
+import { Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { useSession } from "@/components/auth";
 import { PageHeader } from "@/components/page-header";
 import { useSettings } from "@/components/settings";
 import { Badge } from "@/components/ui/badge";
@@ -10,11 +11,19 @@ import { DEFAULT_MODEL } from "@/config/models";
 
 export default function SettingsPage() {
   const { settings, update, catalog } = useSettings();
+  const { role } = useSession();
+  const readOnly = role !== "admin";
   const providers = [...new Set(catalog.map((m) => m.provider))];
 
   return (
     <>
-      <PageHeader title="Settings" description="Choose the model used for classification and how your data is handled." />
+      <PageHeader title="Settings" description="The model your team classifies with and how your data is handled." />
+
+      {readOnly && (
+        <p className="mb-6 flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          <Lock className="size-4 shrink-0" /> These apply to the whole team. Only admins can change them.
+        </p>
+      )}
 
       <section className="space-y-6">
         <div className="flex items-start justify-between gap-6 rounded-lg border p-4">
@@ -27,7 +36,7 @@ export default function SettingsPage() {
               zero-data-retention provider are unavailable while this is on.
             </p>
           </div>
-          <Switch id="zdr" checked={settings.zdr} onCheckedChange={(zdr) => update({ zdr })} />
+          <Switch id="zdr" checked={settings.zdr} onCheckedChange={(zdr) => update({ zdr })} disabled={readOnly} />
         </div>
 
         <div className="space-y-4">
@@ -44,13 +53,13 @@ export default function SettingsPage() {
                   .map((m) => (
                     <label
                       key={m.id}
-                      className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+                      className="flex cursor-pointer items-center has-[:checked]:opacity-100! gap-3 px-3 py-2.5 text-sm has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
                     >
                       <input
                         type="radio"
                         name="model"
                         checked={settings.model === m.id}
-                        disabled={settings.zdr && !m.zdr}
+                        disabled={readOnly || (settings.zdr && !m.zdr)}
                         onChange={() => update({ model: m.id })}
                         className="accent-primary"
                       />

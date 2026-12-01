@@ -6,29 +6,56 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { auth, googleProvider } from "@/lib/firebase";
+import { apiFetch, auth, googleProvider } from "@/lib/firebase";
 
-const UserContext = createContext<User | null>(null);
+export type Role = "admin" | "member";
+
+type Session = { user: User; role: Role; setRole: (role: Role) => void };
+const SessionContext = createContext<Session | null>(null);
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  const [role, setRole] = useState<Role | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  if (user === undefined) {
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (next) => {
+        setUser(next);
+        setRole(null);
+        setFailed(false);
+        if (next) {
+          apiFetch("/api/me")
+            .then((res) => (res.ok ? res.json() : Promise.reject()))
+            .then((me) => setRole(me.role))
+            .catch(() => setFailed(true));
+        }
+      }),
+    [],
+  );
+
+  if (user === null) return <SignIn />;
+  if (failed) {
+    return (
+      <div className="flex min-h-svh w-full items-center justify-center text-sm text-destructive">
+        Couldn&apos;t load your account. Refresh to try again.
+      </div>
+    );
+  }
+  if (!user || !role) {
     return (
       <div className="flex min-h-svh w-full items-center justify-center text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
       </div>
     );
   }
-  if (!user) return <SignIn />;
-  return <UserContext value={user}>{children}</UserContext>;
+  return <SessionContext value={{ user, role, setRole }}>{children}</SessionContext>;
 }
 
-export function useUser() {
-  const user = useContext(UserContext);
-  if (!user) throw new Error("useUser must be used inside AuthGate");
-  return user;
+export function useSession() {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error("useSession must be used inside AuthGate");
+  return session;
 }
 
 function SignIn() {
