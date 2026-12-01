@@ -17,7 +17,7 @@ Upload a photo, find out if it's a hot dog. Built for teams.
 - **Haiku is the default model.** I ran 25 labelled images through Claude Haiku 5.5 and GPT-6 Luna. Both got 24 right, and with zero data retention on, Haiku was about three times faster.
 - **Model details come from OpenRouter.** `src/config/models.ts` only lists the models we offer. Names, prices and ZDR availability are fetched live and cached for an hour, so a retired model drops out instead of breaking.
 - **Zero data retention is on by default.** It's the setting an enterprise would expect. Models without a ZDR provider are greyed out and rejected by the API while it's on.
-- **Sign in with Google** through Firebase Auth. Everyone who signs in joins one team. The API checks the Firebase ID token on every request, which only needs the project ID, not a service account key. Restricting sign-in to a company domain would be a one-line check.
+- **Sign in with Google** through Firebase Auth. Everyone who signs in joins one team. The API verifies the Firebase ID token on every request against Google's public keys, so there's no service account key to manage. Restricting sign-in to a company domain would be a one-line check.
 - **Images are resized in the browser** to 1024px JPEG before upload. Phone photos are often bigger than Vercel's 4.5 MB request limit, iPhone HEIC gets converted, and location metadata is stripped.
 - **Rate limiting** is a Vercel Firewall rule: 60 classifications a minute per IP, so a script can't burn through the model budget. It lives in the Vercel project rather than the code, and an in-memory limiter wouldn't work across serverless instances anyway.
 
