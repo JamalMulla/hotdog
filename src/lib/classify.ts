@@ -1,0 +1,35 @@
+import { env } from "@/config/env";
+import { CLASSIFY_PROMPT } from "@/config/prompts";
+
+export type Verdict = { hotdog: boolean; confidence: number };
+
+export async function classify(image: File, model: string, zdr: boolean): Promise<Verdict> {
+  const base64 = Buffer.from(await image.arrayBuffer()).toString("base64");
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.openrouterKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      // Only route to providers that don't retain prompts or images.
+      ...(zdr && { provider: { zdr: true } }),
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: CLASSIFY_PROMPT },
+            { type: "image_url", image_url: { url: `data:${image.type};base64,${base64}` } },
+          ],
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`OpenRouter returned ${res.status}: ${await res.text()}`);
+
+  const text: string = (await res.json()).choices[0].message.content;
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  if (!json) throw new Error(`Model didn't return JSON: ${text}`);
+  const { hotdog, confidence } = JSON.parse(json);
+  if (typeof hotdog !== "boolean") throw new Error(`Model returned an unexpected answer: ${text}`);
+  return { hotdog, confidence: Number(confidence) || 0 };
+}
