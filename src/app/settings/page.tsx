@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { RESPONSE_FORMAT } from "@/config/prompts";
 import { DEFAULT_MODEL } from "@/config/models";
 
 export default function SettingsPage() {
@@ -116,7 +115,7 @@ function PromptEditor({ readOnly }: { readOnly: boolean }) {
           Prompt
         </Label>
         <p className="text-xs text-muted-foreground">
-          What the model is asked about each image. The reply format is added automatically so results can be read.
+          What the model is asked about each image.
         </p>
       </div>
       <Textarea
@@ -126,7 +125,6 @@ function PromptEditor({ readOnly }: { readOnly: boolean }) {
         readOnly={readOnly}
         className="min-h-20 read-only:bg-muted/40 read-only:text-muted-foreground"
       />
-      <p className="font-mono text-xs text-muted-foreground">+ {RESPONSE_FORMAT}</p>
       {!readOnly && (
         <div className="flex justify-end gap-2">
           {changed && (

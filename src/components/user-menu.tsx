@@ -3,6 +3,7 @@
 import { signOut } from "firebase/auth";
 import { LogOut } from "lucide-react";
 import { useSession } from "@/components/auth";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -16,7 +17,7 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { auth } from "@/lib/firebase";
 
 export function UserMenu() {
-  const { user } = useSession();
+  const { user, role } = useSession();
   const name = user.displayName ?? user.email ?? "Signed in";
   const initials = name
     .split(/\s+/)
@@ -34,7 +35,10 @@ export function UserMenu() {
             <AvatarFallback className="rounded-md text-xs">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 text-left leading-tight">
-            <div className="truncate text-sm font-medium">{name}</div>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-medium">{name}</span>
+              {role === "admin" && <Badge variant="secondary">Admin</Badge>}
+            </div>
             <div className="truncate text-xs text-muted-foreground">{user.email}</div>
           </div>
         </SidebarMenuButton>
