@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, ImageUp, Loader2 } from "lucide-react";
+import { Camera, ImageUp } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { ResultRow } from "@/components/result-row";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/components/settings";
 import { resizeImage } from "@/lib/resize";
 import { cn } from "@/lib/utils";
 
-type Result = { hotdog: boolean; confidence: number; model: string; latencyMs: number };
+type Result = { id: string; hotdog: boolean; confidence: number; model: string; latencyMs: number };
 type Item = { id: string; name: string; preview: string; result?: Result; error?: string };
 
 export default function ClassifyPage() {
@@ -97,7 +98,7 @@ export default function ClassifyPage() {
       {items.length > 0 && (
         <ul className="mt-6 divide-y rounded-lg border">
           {items.map((item) => (
-            <ResultRow key={item.id} item={item} />
+            <ItemRow key={item.id} item={item} />
           ))}
         </ul>
       )}
@@ -105,31 +106,20 @@ export default function ClassifyPage() {
   );
 }
 
-function ResultRow({ item }: { item: Item }) {
+function ItemRow({ item }: { item: Item }) {
   const { findModel } = useSettings();
-  const { result, error } = item;
+  const { result } = item;
   return (
-    <li className="flex items-center gap-4 p-3">
-      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-      <img src={item.preview} alt="" className="size-16 shrink-0 rounded-md object-cover sm:size-20" />
-      <div className="min-w-0 flex-1">
-        {result ? (
-          <div className={cn("text-xl font-semibold sm:text-2xl", result.hotdog ? "text-emerald-600" : "text-foreground")}>
-            {result.hotdog ? "Hot Dog" : "Not Hot Dog"}
-          </div>
-        ) : error ? (
-          <div className="text-sm font-medium text-destructive">{error}</div>
-        ) : (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Analysing…
-          </div>
-        )}
-        <div className="truncate text-xs text-muted-foreground">
-          {item.name}
-          {result &&
-            ` · ${Math.round(result.confidence * 100)}% confidence · ${findModel(result.model)?.name} · ${(result.latencyMs / 1000).toFixed(1)}s`}
-        </div>
-      </div>
-    </li>
+    <ResultRow
+      imageUrl={item.preview}
+      hotdog={result?.hotdog}
+      error={item.error}
+      details={
+        result
+          ? `${Math.round(result.confidence * 100)}% confidence · ${findModel(result.model)?.name ?? result.model} · ${(result.latencyMs / 1000).toFixed(1)}s`
+          : item.name
+      }
+      feedback={result && { id: result.id, initial: null }}
+    />
   );
 }

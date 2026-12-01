@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ScanSearch, Settings, ShieldCheck } from "lucide-react";
+import { History, ScanSearch, Settings, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useSettings } from "@/components/settings";
@@ -21,6 +21,7 @@ import {
 
 const NAV = [
   { href: "/", label: "Classify", icon: ScanSearch },
+  { href: "/history", label: "History", icon: History },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

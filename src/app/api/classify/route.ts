@@ -1,5 +1,7 @@
 import { getCatalog } from "@/lib/catalog";
 import { classify } from "@/lib/classify";
+import { IMAGES_BUCKET, db } from "@/lib/db";
+import { visitorId } from "@/lib/visitor";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 // Vercel rejects request bodies over 4.5 MB; the browser resizes before upload so this is rarely hit.
@@ -26,11 +28,38 @@ export async function POST(request: Request) {
   }
 
   const started = Date.now();
+  let verdict;
   try {
-    const verdict = await classify(image, model, zdr);
-    return Response.json({ ...verdict, model, zdr, latencyMs: Date.now() - started });
+    verdict = await classify(image, model, zdr);
   } catch (error) {
     console.error("classify failed", error);
     return Response.json({ error: "Classification failed. Try again." }, { status: 502 });
   }
+  const latencyMs = Date.now() - started;
+
+  const id = crypto.randomUUID();
+  const imagePath = `${id}.${image.type.split("/")[1]}`;
+  const supabase = db();
+  const upload = await supabase.storage.from(IMAGES_BUCKET).upload(imagePath, image, { contentType: image.type });
+  const insert =
+    upload.error ??
+    (
+      await supabase.from("classifications").insert({
+        id,
+        user_id: await visitorId({ create: true }),
+        file_name: image.name,
+        image_path: imagePath,
+        hotdog: verdict.hotdog,
+        confidence: verdict.confidence,
+        model,
+        zdr,
+        latency_ms: latencyMs,
+      })
+    ).error;
+  if (insert) {
+    console.error("saving classification failed", insert);
+    return Response.json({ error: "Couldn't save the result. Try again." }, { status: 500 });
+  }
+
+  return Response.json({ id, ...verdict, model, zdr, latencyMs });
 }
