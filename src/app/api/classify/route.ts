@@ -1,4 +1,4 @@
-import { findModel } from "@/config/models";
+import { getCatalog } from "@/lib/catalog";
 import { classify } from "@/lib/classify";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -17,8 +17,12 @@ export async function POST(request: Request) {
   if (image.size > MAX_BYTES) {
     return Response.json({ error: "Images must be under 4 MB." }, { status: 413 });
   }
-  if (!findModel(model)) {
+  const info = (await getCatalog()).find((m) => m.id === model);
+  if (!info) {
     return Response.json({ error: `Unknown model ${model}.` }, { status: 400 });
+  }
+  if (zdr && !info.zdr) {
+    return Response.json({ error: `${info.name} has no zero-data-retention provider.` }, { status: 400 });
   }
 
   const started = Date.now();

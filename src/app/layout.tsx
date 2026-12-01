@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SettingsProvider } from "@/components/settings";
+import { getCatalog } from "@/lib/catalog";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -14,24 +17,32 @@ export const metadata: Metadata = {
   description: "Enterprise-grade hot dog classification",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
+};
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body>
-        <SettingsProvider>
-          <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-              <header className="flex h-12 items-center border-b px-4 md:hidden">
-                <SidebarTrigger />
-              </header>
-              <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
-            </SidebarInset>
-          </SidebarProvider>
-        </SettingsProvider>
-        <Toaster />
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <SettingsProvider catalog={await getCatalog()}>
+            <SidebarProvider>
+              <AppSidebar />
+              <SidebarInset>
+                <header className="flex h-12 items-center justify-between border-b px-4 md:hidden">
+                  <SidebarTrigger />
+                  <ThemeToggle />
+                </header>
+                <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
+              </SidebarInset>
+            </SidebarProvider>
+          </SettingsProvider>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

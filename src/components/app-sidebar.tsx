@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ScanSearch, Settings, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useSettings } from "@/components/settings";
-import { findModel } from "@/config/models";
 import {
   Sidebar,
   SidebarContent,
@@ -26,7 +26,7 @@ const NAV = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { settings } = useSettings();
+  const { settings, findModel } = useSettings();
   const { setOpenMobile } = useSidebar();
 
   return (
@@ -58,7 +58,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="flex-row items-end justify-between">
         <div className="space-y-1 px-2 py-1.5 text-xs text-muted-foreground">
           <div>{findModel(settings.model)?.name}</div>
           {settings.zdr && (
@@ -67,6 +67,7 @@ export function AppSidebar() {
             </div>
           )}
         </div>
+        <ThemeToggle />
       </SidebarFooter>
     </Sidebar>
   );

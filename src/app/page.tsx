@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ImageUp, Loader2 } from "lucide-react";
+import { Camera, ImageUp, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { useSettings } from "@/components/settings";
-import { findModel } from "@/config/models";
 import { resizeImage } from "@/lib/resize";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +40,11 @@ export default function ClassifyPage() {
     for (const file of files) if (file.type.startsWith("image/") || file.name.match(/\.hei[cf]$/i)) classifyOne(file);
   };
 
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) handleFiles(e.target.files);
+    e.target.value = "";
+  };
+
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => e.clipboardData && handleFiles(e.clipboardData.files);
     window.addEventListener("paste", onPaste);
@@ -49,6 +54,14 @@ export default function ClassifyPage() {
   return (
     <>
       <PageHeader title="Classify" description="Upload one or more images to find out whether they contain a hot dog." />
+
+      {/* Android only offers the camera for a capture input, and capture inputs take a single photo. */}
+      <Button asChild size="lg" className="mb-3 w-full md:hidden">
+        <label>
+          <Camera /> Take photo
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={onPick} />
+        </label>
+      </Button>
 
       <label
         onDragOver={(e) => {
@@ -68,7 +81,7 @@ export default function ClassifyPage() {
       >
         <ImageUp className="size-6 text-muted-foreground" />
         <div className="text-sm font-medium">
-          <span className="md:hidden">Take a photo or choose images</span>
+          <span className="md:hidden">Choose images from your library</span>
           <span className="hidden md:inline">Drop images here, paste, or click to browse</span>
         </div>
         <div className="text-xs text-muted-foreground">JPEG, PNG, WebP or HEIC · multiple files supported</div>
@@ -77,10 +90,7 @@ export default function ClassifyPage() {
           accept="image/*"
           multiple
           className="sr-only"
-          onChange={(e) => {
-            if (e.target.files) handleFiles(e.target.files);
-            e.target.value = "";
-          }}
+          onChange={onPick}
         />
       </label>
 
@@ -96,6 +106,7 @@ export default function ClassifyPage() {
 }
 
 function ResultRow({ item }: { item: Item }) {
+  const { findModel } = useSettings();
   const { result, error } = item;
   return (
     <li className="flex items-center gap-4 p-3">
