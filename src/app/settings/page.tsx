@@ -1,12 +1,17 @@
 "use client";
 
-import { Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { toast } from "sonner";
 import { useSession } from "@/components/auth";
 import { PageHeader } from "@/components/page-header";
 import { useSettings } from "@/components/settings";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { RESPONSE_FORMAT } from "@/config/prompts";
 import { DEFAULT_MODEL } from "@/config/models";
 
 export default function SettingsPage() {
@@ -38,6 +43,8 @@ export default function SettingsPage() {
           </div>
           <Switch id="zdr" checked={settings.zdr} onCheckedChange={(zdr) => update({ zdr })} disabled={readOnly} />
         </div>
+
+        <PromptEditor readOnly={readOnly} />
 
         <div className="space-y-4">
           <div>
@@ -87,5 +94,52 @@ export default function SettingsPage() {
         </div>
       </section>
     </>
+  );
+}
+
+function PromptEditor({ readOnly }: { readOnly: boolean }) {
+  const { settings, update } = useSettings();
+  const [draft, setDraft] = useState(settings.prompt);
+  const [saving, setSaving] = useState(false);
+  const changed = draft.trim() !== settings.prompt;
+
+  const save = async () => {
+    setSaving(true);
+    if (await update({ prompt: draft.trim() })) toast.success("Prompt saved. New classifications will use it.");
+    setSaving(false);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label htmlFor="prompt" className="text-sm font-medium">
+          Prompt
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          What the model is asked about each image. The reply format is added automatically so results can be read.
+        </p>
+      </div>
+      <Textarea
+        id="prompt"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        readOnly={readOnly}
+        className="min-h-20 read-only:bg-muted/40 read-only:text-muted-foreground"
+      />
+      <p className="font-mono text-xs text-muted-foreground">+ {RESPONSE_FORMAT}</p>
+      {!readOnly && (
+        <div className="flex justify-end gap-2">
+          {changed && (
+            <Button variant="ghost" size="sm" onClick={() => setDraft(settings.prompt)} disabled={saving}>
+              Discard
+            </Button>
+          )}
+          <Button size="sm" onClick={save} disabled={!changed || !draft.trim() || saving}>
+            {saving && <Loader2 className="animate-spin" />}
+            Save prompt
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

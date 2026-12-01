@@ -10,7 +10,7 @@ import type { TeamSettings } from "@/lib/team";
 
 type Context = {
   settings: TeamSettings;
-  update: (change: Partial<TeamSettings>) => Promise<void>;
+  update: (change: Partial<TeamSettings>) => Promise<boolean>;
   catalog: CatalogModel[];
   findModel: (id: string) => CatalogModel | undefined;
 };
@@ -52,6 +52,7 @@ export function SettingsProvider({ catalog, children }: { catalog: CatalogModel[
       setSettings(previous);
       toast.error((await res.json().catch(() => null))?.error ?? "Couldn't save settings.");
     }
+    return res.ok;
   };
 
   return <SettingsContext value={{ settings, update, catalog, findModel }}>{children}</SettingsContext>;

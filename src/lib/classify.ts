@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { CLASSIFY_PROMPT } from "@/config/prompts";
+import { RESPONSE_FORMAT } from "@/config/prompts";
 
 export type Verdict = {
   hotdog: boolean;
@@ -10,7 +10,7 @@ export type Verdict = {
   provider: string;
 };
 
-export async function classify(image: File, model: string, zdr: boolean): Promise<Verdict> {
+export async function classify(image: File, model: string, zdr: boolean, prompt: string): Promise<Verdict> {
   const base64 = Buffer.from(await image.arrayBuffer()).toString("base64");
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -23,7 +23,7 @@ export async function classify(image: File, model: string, zdr: boolean): Promis
         {
           role: "user",
           content: [
-            { type: "text", text: CLASSIFY_PROMPT },
+            { type: "text", text: `${prompt}\n${RESPONSE_FORMAT}` },
             { type: "image_url", image_url: { url: `data:${image.type};base64,${base64}` } },
           ],
         },

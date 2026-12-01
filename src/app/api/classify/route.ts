@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const image = form.get("image");
   // Admins pick the model for the whole team.
-  const { model, zdr } = await getTeamSettings();
+  const { model, zdr, prompt } = await getTeamSettings();
 
   if (!(image instanceof File) || !IMAGE_TYPES.includes(image.type)) {
     return Response.json({ error: "Upload a JPEG, PNG, WebP or GIF image." }, { status: 400 });
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const started = Date.now();
   let verdict;
   try {
-    verdict = await classify(image, model, zdr);
+    verdict = await classify(image, model, zdr, prompt);
   } catch (error) {
     console.error("classify failed", error);
     return Response.json({ error: "Classification failed. Try again." }, { status: 502 });
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
         confidence: verdict.confidence,
         model,
         zdr,
+        prompt,
         latency_ms: latencyMs,
         cost_usd: verdict.costUsd,
         generation_id: verdict.generationId,
