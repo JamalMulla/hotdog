@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/components/settings";
 import { resizeImage } from "@/lib/resize";
 import { apiFetch } from "@/lib/firebase";
+import { formatCost } from "@/lib/format";
 import type { Classification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Result = { id: string; hotdog: boolean; confidence: number; model: string; latencyMs: number };
+type Result = { id: string; hotdog: boolean; confidence: number; model: string; latencyMs: number; costUsd: number | null };
 type Item = { id: string; name: string; preview: string; result?: Result; error?: string };
 
 export default function ClassifyPage() {
@@ -141,6 +142,7 @@ function RecentRow({ item }: { item: Classification }) {
         new Date(item.createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
         `${Math.round(item.confidence * 100)}% confidence`,
         findModel(item.model)?.name ?? item.model,
+        formatCost(item.costUsd),
       ].join(" · ")}
       feedback={{ id: item.id, initial: item.feedback }}
     />
@@ -157,7 +159,7 @@ function ItemRow({ item }: { item: Item }) {
       error={item.error}
       details={
         result
-          ? `${Math.round(result.confidence * 100)}% confidence · ${findModel(result.model)?.name ?? result.model} · ${(result.latencyMs / 1000).toFixed(1)}s`
+          ? `${Math.round(result.confidence * 100)}% confidence · ${findModel(result.model)?.name ?? result.model} · ${(result.latencyMs / 1000).toFixed(1)}s · ${formatCost(result.costUsd)}`
           : item.name
       }
       feedback={result && { id: result.id, initial: null }}

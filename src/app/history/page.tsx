@@ -9,6 +9,7 @@ import { useSettings } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiFetch } from "@/lib/firebase";
+import { formatCost } from "@/lib/format";
 import type { Classification } from "@/lib/types";
 
 function dayLabel(date: Date) {
@@ -108,6 +109,7 @@ export default function HistoryPage() {
                   `${Math.round(item.confidence * 100)}%`,
                   findModel(item.model)?.name ?? item.model,
                   item.zdr ? "ZDR" : "No ZDR",
+                  formatCost(item.costUsd),
                 ].join(" · ")}
                 feedback={{ id: item.id, initial: item.feedback }}
               />

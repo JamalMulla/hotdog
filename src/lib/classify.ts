@@ -1,7 +1,14 @@
 import { env } from "@/config/env";
 import { CLASSIFY_PROMPT } from "@/config/prompts";
 
-export type Verdict = { hotdog: boolean; confidence: number };
+export type Verdict = {
+  hotdog: boolean;
+  confidence: number;
+  // As charged by OpenRouter, in US dollars.
+  costUsd: number | null;
+  generationId: string;
+  provider: string;
+};
 
 export async function classify(image: File, model: string, zdr: boolean): Promise<Verdict> {
   const base64 = Buffer.from(await image.arrayBuffer()).toString("base64");
@@ -26,10 +33,17 @@ export async function classify(image: File, model: string, zdr: boolean): Promis
   });
   if (!res.ok) throw new Error(`OpenRouter returned ${res.status}: ${await res.text()}`);
 
-  const text: string = (await res.json()).choices[0].message.content;
+  const completion = await res.json();
+  const text: string = completion.choices[0].message.content;
   const json = text.match(/\{[\s\S]*\}/)?.[0];
   if (!json) throw new Error(`Model didn't return JSON: ${text}`);
   const { hotdog, confidence } = JSON.parse(json);
   if (typeof hotdog !== "boolean") throw new Error(`Model returned an unexpected answer: ${text}`);
-  return { hotdog, confidence: Number(confidence) || 0 };
+  return {
+    hotdog,
+    confidence: Number(confidence) || 0,
+    costUsd: completion.usage?.cost ?? null,
+    generationId: completion.id,
+    provider: completion.provider,
+  };
 }

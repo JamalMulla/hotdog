@@ -59,6 +59,9 @@ export async function POST(request: Request) {
         model,
         zdr,
         latency_ms: latencyMs,
+        cost_usd: verdict.costUsd,
+        generation_id: verdict.generationId,
+        provider: verdict.provider,
       })
     ).error;
   if (insert) {
@@ -66,5 +69,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Couldn't save the result. Try again." }, { status: 500 });
   }
 
-  return Response.json({ id, ...verdict, model, zdr, latencyMs });
+  return Response.json({
+    id,
+    hotdog: verdict.hotdog,
+    confidence: verdict.confidence,
+    costUsd: verdict.costUsd,
+    provider: verdict.provider,
+    model,
+    zdr,
+    latencyMs,
+  });
 }

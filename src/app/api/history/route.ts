@@ -37,6 +37,8 @@ export async function GET(request: Request) {
     model: r.model,
     zdr: r.zdr,
     latencyMs: r.latency_ms,
+    costUsd: r.cost_usd,
+    provider: r.provider,
     feedback: r.feedback,
   }));
 

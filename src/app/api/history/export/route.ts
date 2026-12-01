@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   }
 
   const csv = Papa.unparse({
-    fields: ["Time", "User", "Email", "File", "Verdict", "Confidence", "Model", "Zero data retention", "Response time (ms)", "Feedback", "Feedback by", "Feedback at"],
+    fields: ["Time", "User", "Email", "File", "Verdict", "Confidence", "Model", "Provider", "Zero data retention", "Response time (ms)", "Cost (USD)", "Feedback", "Feedback by", "Feedback at"],
     data: rows.map((r) => [
       r.created_at,
       r.user_name,
@@ -33,8 +33,10 @@ export async function GET(request: Request) {
       r.hotdog ? "Hotdog" : "Not Hotdog",
       r.confidence,
       r.model,
+      r.provider ?? "",
       r.zdr ? "Yes" : "No",
       r.latency_ms,
+      r.cost_usd ?? "",
       r.feedback === null ? "" : r.feedback ? "Correct" : "Wrong",
       r.feedback_by_name ?? "",
       r.feedback_at ?? "",

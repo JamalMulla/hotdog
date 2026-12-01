@@ -8,6 +8,8 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiFetch } from "@/lib/firebase";
+import { formatCost } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Stats } from "@/lib/types";
 
 const chartConfig = { total: { label: "Classifications", color: "var(--primary)" } } satisfies ChartConfig;
@@ -33,7 +35,7 @@ export default function DashboardPage() {
     <>
       <PageHeader title="Dashboard" description="Usage and accuracy across your team." />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile label="Classifications" value={stats?.total.toLocaleString()} />
         <Tile label="Hotdog rate" value={stats ? percent(stats.hotdogs, stats.total) : undefined} />
         <Tile
@@ -42,6 +44,12 @@ export default function DashboardPage() {
           note={stats ? `${stats.reviewed} reviewed` : undefined}
         />
         <Tile label="Avg response time" value={stats ? seconds(stats.avgLatencyMs) : undefined} />
+        <Tile
+          label="Total cost"
+          value={stats ? formatCost(stats.costUsd) : undefined}
+          note={stats?.total ? `${formatCost(stats.costUsd / stats.total)} per image` : undefined}
+          className="col-span-2 lg:col-span-1"
+        />
       </div>
 
       <section className="mt-8">
@@ -89,6 +97,7 @@ export default function DashboardPage() {
                 <TableHead className="text-right">Hotdog rate</TableHead>
                 <TableHead className="text-right">Accuracy</TableHead>
                 <TableHead className="text-right">Avg time</TableHead>
+                <TableHead className="text-right">Cost</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -102,11 +111,46 @@ export default function DashboardPage() {
                     <span className="ml-1 text-xs text-muted-foreground">({m.reviewed})</span>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{seconds(m.avgLatencyMs)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCost(m.costUsd)}</TableCell>
                 </TableRow>
               ))}
               {stats?.byModel.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                    No classifications yet.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-medium">By user</h2>
+        <div className="rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>User</TableHead>
+                <TableHead className="text-right">Classifications</TableHead>
+                <TableHead className="text-right">Cost</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {stats?.byUser.map((u) => (
+                <TableRow key={u.userId}>
+                  <TableCell>
+                    <div className="font-medium">{u.name}</div>
+                    <div className="text-xs text-muted-foreground">{u.email}</div>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{u.total}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCost(u.costUsd)}</TableCell>
+                </TableRow>
+              ))}
+              {stats?.byUser.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
                     No classifications yet.
                   </TableCell>
                 </TableRow>
@@ -119,9 +163,9 @@ export default function DashboardPage() {
   );
 }
 
-function Tile({ label, value, note }: { label: string; value?: string; note?: string }) {
+function Tile({ label, value, note, className }: { label: string; value?: string; note?: string; className?: string }) {
   return (
-    <div className="rounded-lg border p-4">
+    <div className={cn("rounded-lg border p-4", className)}>
       <div className="text-xs text-muted-foreground">{label}</div>
       {value === undefined ? (
         <Skeleton className="mt-2 h-7 w-16" />
