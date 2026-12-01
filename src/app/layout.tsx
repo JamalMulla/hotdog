@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { AppSidebar } from "@/components/app-sidebar";
+import { AuthGate } from "@/components/auth";
 import { SettingsProvider } from "@/components/settings";
 import { getCatalog } from "@/lib/catalog";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -30,16 +31,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <SettingsProvider catalog={await getCatalog()}>
-            <SidebarProvider>
-              <AppSidebar />
-              <SidebarInset>
-                <header className="flex h-12 items-center justify-between border-b px-4 md:hidden">
-                  <SidebarTrigger />
-                  <ThemeToggle />
-                </header>
-                <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
-              </SidebarInset>
-            </SidebarProvider>
+            <AuthGate>
+              <SidebarProvider>
+                <AppSidebar />
+                <SidebarInset>
+                  <header className="flex h-12 items-center justify-between border-b px-4 md:hidden">
+                    <SidebarTrigger />
+                    <ThemeToggle />
+                  </header>
+                  <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
+                </SidebarInset>
+              </SidebarProvider>
+            </AuthGate>
           </SettingsProvider>
           <Toaster />
         </ThemeProvider>

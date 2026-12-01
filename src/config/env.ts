@@ -15,4 +15,7 @@ export const env = {
   get supabaseSecretKey() {
     return required("SUPABASE_SECRET_KEY");
   },
+  get firebaseProjectId() {
+    return required("NEXT_PUBLIC_FIREBASE_PROJECT_ID");
+  },
 };

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, ScanSearch, Settings, ShieldCheck } from "lucide-react";
+import { History, LayoutDashboard, ScanSearch, Settings, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UserMenu } from "@/components/user-menu";
 import { useSettings } from "@/components/settings";
 import {
   Sidebar,
@@ -22,6 +23,7 @@ import {
 const NAV = [
   { href: "/", label: "Classify", icon: ScanSearch },
   { href: "/history", label: "History", icon: History },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -59,7 +61,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="flex-row items-end justify-between">
+      <SidebarFooter>
         <div className="space-y-1 px-2 py-1.5 text-xs text-muted-foreground">
           <div>{findModel(settings.model)?.name}</div>
           {settings.zdr && (
@@ -68,7 +70,10 @@ export function AppSidebar() {
             </div>
           )}
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <UserMenu />
+          <ThemeToggle />
+        </div>
       </SidebarFooter>
     </Sidebar>
   );

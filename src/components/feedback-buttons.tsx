@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
 export function FeedbackButtons({ id, initial }: { id: string; initial: boolean | null }) {
@@ -13,7 +14,7 @@ export function FeedbackButtons({ id, initial }: { id: string; initial: boolean 
     const next = value === correct ? null : correct;
     const previous = value;
     setValue(next);
-    const res = await fetch(`/api/classifications/${id}/feedback`, {
+    const res = await apiFetch(`/api/classifications/${id}/feedback`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ correct: next }),

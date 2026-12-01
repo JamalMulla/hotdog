@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hot Dog or Not — Enterprise
 
-## Getting Started
+Upload a photo, find out if it's a hot dog. Built for teams.
 
-First, run the development server:
+**Live:** https://hotdog-sepia-delta.vercel.app
 
-```bash
+## What it does
+
+- **Classify** one image or a batch. On a phone you can take a photo directly.
+- **History** is a shared audit log of every classification: who ran it, which model, how confident it was, and whether a person marked it right or wrong. It exports to CSV.
+- **Dashboard** shows usage, hot dog rate, accuracy from that feedback, and response times per model.
+- **Settings** let you pick the model and require zero data retention.
+
+## Decisions
+
+- **What counts as a hot dog.** A sausage in a bun, including cartoons and drawings. Corn dogs don't count. The prompt is one line in `src/config/prompts.ts`, and the model decides the rest.
+- **Haiku is the default model.** I ran 25 labelled images through Claude Haiku 5.5 and GPT-6 Luna. Both got 24 right, and with zero data retention on, Haiku was about three times faster.
+- **Model details come from OpenRouter.** `src/config/models.ts` only lists the models we offer. Names, prices and ZDR availability are fetched live and cached for an hour, so a retired model drops out instead of breaking.
+- **Zero data retention is on by default.** It's the setting an enterprise would expect. Models without a ZDR provider are greyed out and rejected by the API while it's on.
+- **Sign in with Google** through Firebase Auth. Everyone who signs in joins one team. The API checks the Firebase ID token on every request, which only needs the project ID, not a service account key. Restricting sign-in to a company domain would be a one-line check.
+- **Images are resized in the browser** to 1024px JPEG before upload. Phone photos are often bigger than Vercel's 4.5 MB request limit, iPhone HEIC gets converted, and location metadata is stripped.
+- **Rate limiting** is a Vercel Firewall rule: 60 classifications a minute per IP, so a script can't burn through the model budget. It lives in the Vercel project rather than the code, and an in-memory limiter wouldn't work across serverless instances anyway.
+
+## Stack
+
+Next.js 16, Tailwind and shadcn/ui on Vercel. Firebase Auth for sign-in, Supabase for Postgres and image storage, OpenRouter for the models.
+
+## Running it locally
+
+```sh
+npm install
+vercel env pull .env.local   # or copy the variables from src/config/env.ts
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database schema is in `supabase/migrations/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What I'd do next
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Multiple teams with roles, and SAML SSO for companies on Okta or Azure AD.
+- Upload originals straight to storage with signed URLs and resize on the server, so the audit log keeps the full image.
+- Run the labelled eval set in CI whenever the prompt or default model changes.
+- Use the 👎 feedback to build a set of hard cases for that eval.

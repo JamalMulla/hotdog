@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { PageHeader } from "@/components/page-header";
+import { useSettings } from "@/components/settings";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { apiFetch } from "@/lib/firebase";
+import type { Stats } from "@/lib/types";
+
+const chartConfig = { total: { label: "Classifications", color: "var(--primary)" } } satisfies ChartConfig;
+
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
+const seconds = (ms: number) => (ms ? `${(ms / 1000).toFixed(1)}s` : "—");
+
+export default function DashboardPage() {
+  const { findModel } = useSettings();
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    apiFetch("/api/stats")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then(setStats)
+      .catch(() => setError(true));
+  }, []);
+
+  if (error) return <p className="text-sm text-destructive">Couldn&apos;t load the dashboard.</p>;
+
+  return (
+    <>
+      <PageHeader title="Dashboard" description="Usage and accuracy across your team." />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label="Classifications" value={stats?.total.toLocaleString()} />
+        <Tile label="Hot dog rate" value={stats ? percent(stats.hotdogs, stats.total) : undefined} />
+        <Tile
+          label="Accuracy"
+          value={stats ? percent(stats.correct, stats.reviewed) : undefined}
+          note={stats ? `${stats.reviewed} reviewed` : undefined}
+        />
+        <Tile label="Avg response time" value={stats ? seconds(stats.avgLatencyMs) : undefined} />
+      </div>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-medium">Classifications per day</h2>
+        <div className="rounded-lg border p-4">
+          {stats ? (
+            <ChartContainer config={chartConfig} className="h-56 w-full">
+              <BarChart data={stats.byDay} margin={{ left: -20 }}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="day"
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(day) => new Date(day).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                  minTickGap={16}
+                />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                <ChartTooltip
+                  cursor={{ fill: "var(--muted)" }}
+                  content={
+                    <ChartTooltipContent
+                      labelFormatter={(day) =>
+                        new Date(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+                      }
+                    />
+                  }
+                />
+                <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
+          ) : (
+            <Skeleton className="h-56 w-full" />
+          )}
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-medium">By model</h2>
+        <div className="rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Model</TableHead>
+                <TableHead className="text-right">Classifications</TableHead>
+                <TableHead className="text-right">Hot dog rate</TableHead>
+                <TableHead className="text-right">Accuracy</TableHead>
+                <TableHead className="text-right">Avg time</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {stats?.byModel.map((m) => (
+                <TableRow key={m.model}>
+                  <TableCell className="font-medium">{findModel(m.model)?.name ?? m.model}</TableCell>
+                  <TableCell className="text-right tabular-nums">{m.total}</TableCell>
+                  <TableCell className="text-right tabular-nums">{percent(m.hotdogs, m.total)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {percent(m.correct, m.reviewed)}
+                    <span className="ml-1 text-xs text-muted-foreground">({m.reviewed})</span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{seconds(m.avgLatencyMs)}</TableCell>
+                </TableRow>
+              ))}
+              {stats?.byModel.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                    No classifications yet.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value?: string; note?: string }) {
+  return (
+    <div className="rounded-lg border p-4">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      {value === undefined ? (
+        <Skeleton className="mt-2 h-7 w-16" />
+      ) : (
+        <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      )}
+      {note && <div className="text-xs text-muted-foreground">{note}</div>}
+    </div>
+  );
+}

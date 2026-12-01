@@ -1,13 +1,16 @@
 import { getCatalog } from "@/lib/catalog";
 import { classify } from "@/lib/classify";
 import { IMAGES_BUCKET, db } from "@/lib/db";
-import { visitorId } from "@/lib/visitor";
+import { currentUser, unauthorized } from "@/lib/auth";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 // Vercel rejects request bodies over 4.5 MB; the browser resizes before upload so this is rarely hit.
 const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
+  const user = await currentUser(request);
+  if (!user) return unauthorized();
+
   const form = await request.formData();
   const image = form.get("image");
   const model = String(form.get("model"));
@@ -46,7 +49,9 @@ export async function POST(request: Request) {
     (
       await supabase.from("classifications").insert({
         id,
-        user_id: await visitorId({ create: true }),
+        user_id: user.id,
+        user_name: user.name,
+        user_email: user.email,
         file_name: image.name,
         image_path: imagePath,
         hotdog: verdict.hotdog,

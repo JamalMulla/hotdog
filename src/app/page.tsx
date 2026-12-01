@@ -7,6 +7,7 @@ import { ResultRow } from "@/components/result-row";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/components/settings";
 import { resizeImage } from "@/lib/resize";
+import { apiFetch } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
 type Result = { id: string; hotdog: boolean; confidence: number; model: string; latencyMs: number };
@@ -28,7 +29,9 @@ export default function ClassifyPage() {
       form.set("image", await resizeImage(file));
       form.set("model", settings.model);
       form.set("zdr", String(settings.zdr));
-      const res = await fetch("/api/classify", { method: "POST", body: form });
+      const res = await apiFetch("/api/classify", { method: "POST", body: form });
+      // Rate limiting happens in Vercel's firewall, which doesn't reply with JSON.
+      if (res.status === 429) throw new Error("Too many requests. Wait a minute and try again.");
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
       patch(id, { result: body });

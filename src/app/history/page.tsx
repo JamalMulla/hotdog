@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { ResultRow } from "@/components/result-row";
 import { useSettings } from "@/components/settings";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/firebase";
 import type { Classification } from "@/lib/types";
 
 function dayLabel(date: Date) {
@@ -28,7 +30,7 @@ export default function HistoryPage() {
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(`/api/history${before ? `?before=${encodeURIComponent(before)}` : ""}`);
+      const res = await apiFetch(`/api/history${before ? `?before=${encodeURIComponent(before)}` : ""}`);
       if (!res.ok) throw new Error();
       const page: { items: Classification[]; nextCursor: string | null } = await res.json();
       setItems((all) => (before ? [...all, ...page.items] : page.items));
@@ -45,11 +47,38 @@ export default function HistoryPage() {
     load(null);
   }, [load]);
 
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await apiFetch("/api/history/export");
+      if (!res.ok) throw new Error();
+      const name = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? "audit-log.csv";
+      const url = URL.createObjectURL(await res.blob());
+      const link = Object.assign(document.createElement("a"), { href: url, download: name });
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Couldn't export the audit log.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const groups = Map.groupBy(items, (item) => dayLabel(new Date(item.createdAt)));
 
   return (
     <>
-      <PageHeader title="History" description="Every classification across your team, newest first." />
+      <PageHeader
+        title="History"
+        description="Every classification across your team, newest first."
+        action={
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting || items.length === 0}>
+            {exporting ? <Loader2 className="animate-spin" /> : <Download />}
+            Export CSV
+          </Button>
+        }
+      />
 
       {[...groups].map(([day, dayItems]) => (
         <section key={day} className="mb-6">

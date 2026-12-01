@@ -1,0 +1,51 @@
+import Papa from "papaparse";
+import { currentUser, unauthorized } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+// Supabase returns at most 1000 rows per request.
+const BATCH = 1000;
+
+export async function GET(request: Request) {
+  if (!(await currentUser(request))) return unauthorized();
+
+  const rows = [];
+  for (let from = 0; ; from += BATCH) {
+    const { data, error } = await db()
+      .from("classifications")
+      .select()
+      .order("created_at", { ascending: false })
+      .range(from, from + BATCH - 1);
+    if (error) {
+      console.error("exporting history failed", error);
+      return Response.json({ error: "Couldn't export history." }, { status: 500 });
+    }
+    rows.push(...data);
+    if (data.length < BATCH) break;
+  }
+
+  const csv = Papa.unparse({
+    fields: ["Time", "User", "Email", "File", "Verdict", "Confidence", "Model", "Zero data retention", "Response time (ms)", "Feedback", "Feedback by", "Feedback at"],
+    data: rows.map((r) => [
+      r.created_at,
+      r.user_name,
+      r.user_email,
+      r.file_name,
+      r.hotdog ? "Hot Dog" : "Not Hot Dog",
+      r.confidence,
+      r.model,
+      r.zdr ? "Yes" : "No",
+      r.latency_ms,
+      r.feedback === null ? "" : r.feedback ? "Correct" : "Wrong",
+      r.feedback_by_name ?? "",
+      r.feedback_at ?? "",
+    ]),
+  });
+
+  // The byte-order mark makes Excel read the file as UTF-8.
+  return new Response("﻿" + csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="hotdog-audit-log-${new Date().toISOString().slice(0, 10)}.csv"`,
+    },
+  });
+}

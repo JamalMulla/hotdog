@@ -1,10 +1,13 @@
+import { currentUser, unauthorized } from "@/lib/auth";
 import { IMAGES_BUCKET, db } from "@/lib/db";
 import type { Classification } from "@/lib/types";
-import { visitorId, visitorLabel } from "@/lib/visitor";
 
 const PAGE_SIZE = 30;
 
 export async function GET(request: Request) {
+  const user = await currentUser(request);
+  if (!user) return unauthorized();
+
   const before = new URL(request.url).searchParams.get("before");
   const supabase = db();
 
@@ -19,12 +22,11 @@ export async function GET(request: Request) {
   const signed = rows.length
     ? (await supabase.storage.from(IMAGES_BUCKET).createSignedUrls(rows.map((r) => r.image_path), 60 * 60)).data
     : [];
-  const me = await visitorId();
 
   const items: Classification[] = rows.map((r, i) => ({
     id: r.id,
     createdAt: r.created_at,
-    user: visitorLabel(r.user_id, me),
+    user: r.user_id === user.id ? "You" : r.user_name,
     fileName: r.file_name,
     imageUrl: signed?.[i]?.signedUrl ?? "",
     hotdog: r.hotdog,

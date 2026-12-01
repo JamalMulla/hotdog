@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
-import { visitorId } from "@/lib/visitor";
+import { currentUser, unauthorized } from "@/lib/auth";
 
 // Body: { correct: true | false | null } — null clears the feedback.
 export async function POST(request: Request, ctx: RouteContext<"/api/classifications/[id]/feedback">) {
+  const user = await currentUser(request);
+  if (!user) return unauthorized();
+
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Not found." }, { status: 404 });
   const { correct } = await request.json();
@@ -14,7 +17,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/classificat
     .from("classifications")
     .update({
       feedback: correct,
-      feedback_by: correct === null ? null : await visitorId({ create: true }),
+      feedback_by: correct === null ? null : user.id,
+      feedback_by_name: correct === null ? null : user.name,
       feedback_at: correct === null ? null : new Date().toISOString(),
     })
     .eq("id", id)
