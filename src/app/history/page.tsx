@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { ResultRow } from "@/components/result-row";
 import { useSettings } from "@/components/settings";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiFetch } from "@/lib/firebase";
 import type { Classification } from "@/lib/types";
 
@@ -25,12 +26,17 @@ export default function HistoryPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [mine, setMine] = useState(false);
 
   const load = useCallback(async (before: string | null) => {
     setLoading(true);
     setError(false);
+    if (!before) setItems([]);
     try {
-      const res = await apiFetch(`/api/history${before ? `?before=${encodeURIComponent(before)}` : ""}`);
+      const params = new URLSearchParams();
+      if (before) params.set("before", before);
+      if (mine) params.set("mine", "1");
+      const res = await apiFetch(`/api/history?${params}`);
       if (!res.ok) throw new Error();
       const page: { items: Classification[]; nextCursor: string | null } = await res.json();
       setItems((all) => (before ? [...all, ...page.items] : page.items));
@@ -40,7 +46,7 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mine]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
@@ -51,7 +57,7 @@ export default function HistoryPage() {
   const exportCsv = async () => {
     setExporting(true);
     try {
-      const res = await apiFetch("/api/history/export");
+      const res = await apiFetch(`/api/history/export${mine ? "?mine=1" : ""}`);
       if (!res.ok) throw new Error();
       const name = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? "audit-log.csv";
       const url = URL.createObjectURL(await res.blob());
@@ -79,6 +85,13 @@ export default function HistoryPage() {
           </Button>
         }
       />
+
+      <Tabs value={mine ? "mine" : "everyone"} onValueChange={(value) => setMine(value === "mine")} className="mb-4">
+        <TabsList>
+          <TabsTrigger value="everyone">Everyone</TabsTrigger>
+          <TabsTrigger value="mine">Only mine</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {[...groups].map(([day, dayItems]) => (
         <section key={day} className="mb-6">
@@ -116,7 +129,7 @@ export default function HistoryPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
-          No classifications yet.
+          {mine ? "You haven't classified anything yet." : "No classifications yet."}
         </div>
       ) : cursor ? (
         <div className="flex justify-center">

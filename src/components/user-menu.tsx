@@ -28,8 +28,8 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" className="min-w-0 flex-1">
-          <Avatar className="size-8 rounded-md">
+        <SidebarMenuButton size="lg" tooltip={name}>
+          <Avatar className="size-8 shrink-0 rounded-md">
             {user.photoURL && <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" />}
             <AvatarFallback className="rounded-md text-xs">{initials}</AvatarFallback>
           </Avatar>
@@ -39,7 +39,7 @@ export function UserMenu() {
           </div>
         </SidebarMenuButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-56">
+      <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
         <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => signOut(auth)}>

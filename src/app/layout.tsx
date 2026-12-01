@@ -8,6 +8,7 @@ import { getCatalog } from "@/lib/catalog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
@@ -32,16 +33,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <SettingsProvider catalog={await getCatalog()}>
             <AuthGate>
-              <SidebarProvider>
-                <AppSidebar />
-                <SidebarInset>
-                  <header className="flex h-12 items-center justify-between border-b px-4 md:hidden">
-                    <SidebarTrigger />
-                    <ThemeToggle />
-                  </header>
-                  <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
-                </SidebarInset>
-              </SidebarProvider>
+              <TooltipProvider>
+                <SidebarProvider>
+                  <AppSidebar />
+                  <SidebarInset>
+                    <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b bg-background px-4">
+                      <SidebarTrigger />
+                      <ThemeToggle />
+                    </header>
+                    <main className="mx-auto w-full max-w-4xl p-4 md:p-8">{children}</main>
+                  </SidebarInset>
+                </SidebarProvider>
+              </TooltipProvider>
             </AuthGate>
           </SettingsProvider>
           <Toaster />

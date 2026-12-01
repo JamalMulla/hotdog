@@ -8,11 +8,13 @@ export async function GET(request: Request) {
   const user = await currentUser(request);
   if (!user) return unauthorized();
 
-  const before = new URL(request.url).searchParams.get("before");
+  const params = new URL(request.url).searchParams;
+  const before = params.get("before");
   const supabase = db();
 
   let query = supabase.from("classifications").select().order("created_at", { ascending: false }).limit(PAGE_SIZE);
   if (before) query = query.lt("created_at", before);
+  if (params.has("mine")) query = query.eq("user_id", user.id);
   const { data: rows, error } = await query;
   if (error) {
     console.error("loading history failed", error);

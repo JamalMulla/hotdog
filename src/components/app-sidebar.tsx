@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { History, LayoutDashboard, ScanSearch, Settings, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { useSettings } from "@/components/settings";
 import {
@@ -17,6 +16,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
 
@@ -33,15 +33,21 @@ export function AppSidebar() {
   const { setOpenMobile } = useSidebar();
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
-        <Link href="/" className="flex items-center gap-2.5 px-2 py-1.5">
-          <Logo className="size-7" />
-          <div className="leading-tight">
-            <div className="text-sm font-semibold">Hot Dog or Not</div>
-            <div className="text-xs text-muted-foreground">Enterprise</div>
-          </div>
-        </Link>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild>
+              <Link href="/" onClick={() => setOpenMobile(false)}>
+                <Logo className="size-8! shrink-0" />
+                <div className="leading-tight">
+                  <div className="text-sm font-semibold">Hot Dog or Not</div>
+                  <div className="text-xs text-muted-foreground">Enterprise</div>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -49,10 +55,10 @@ export function AppSidebar() {
             <SidebarMenu>
               {NAV.map(({ href, label, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
-                  <SidebarMenuButton asChild isActive={pathname === href}>
+                  <SidebarMenuButton asChild isActive={pathname === href} tooltip={label}>
                     <Link href={href} onClick={() => setOpenMobile(false)}>
                       <Icon />
-                      {label}
+                      <span>{label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -62,7 +68,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <div className="space-y-1 px-2 py-1.5 text-xs text-muted-foreground">
+        <div className="space-y-1 px-2 py-1.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
           <div>{findModel(settings.model)?.name}</div>
           {settings.zdr && (
             <div className="flex items-center gap-1">
@@ -70,11 +76,13 @@ export function AppSidebar() {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-1">
-          <UserMenu />
-          <ThemeToggle />
-        </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <UserMenu />
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }

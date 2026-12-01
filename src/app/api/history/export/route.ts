@@ -6,15 +6,15 @@ import { db } from "@/lib/db";
 const BATCH = 1000;
 
 export async function GET(request: Request) {
-  if (!(await currentUser(request))) return unauthorized();
+  const user = await currentUser(request);
+  if (!user) return unauthorized();
+  const mine = new URL(request.url).searchParams.has("mine");
 
   const rows = [];
   for (let from = 0; ; from += BATCH) {
-    const { data, error } = await db()
-      .from("classifications")
-      .select()
-      .order("created_at", { ascending: false })
-      .range(from, from + BATCH - 1);
+    let query = db().from("classifications").select().order("created_at", { ascending: false });
+    if (mine) query = query.eq("user_id", user.id);
+    const { data, error } = await query.range(from, from + BATCH - 1);
     if (error) {
       console.error("exporting history failed", error);
       return Response.json({ error: "Couldn't export history." }, { status: 500 });
